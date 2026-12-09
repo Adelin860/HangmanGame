@@ -3,268 +3,76 @@
 #include <vector>
 #include <cstdlib>
 #include <ctime>
-#include <cctype>
 #include <cstddef>
+
+#include "console.h"
+#include "game.h"
 
 using namespace std;
 
-// Display the hangman based on remaining attempts
-void displayHangman(int attempts)
+// Animated title screen shown once when the program starts
+void showIntro()
 {
-    switch (attempts)
+    const string title = "HANGMAN";
+
+    for (int step = 0; step <= 7; step++)
     {
-        case 6:
-            cout << " +---+\n";
-            cout << " |   |\n";
-            cout << "     |\n";
-            cout << "     |\n";
-            cout << "     |\n";
-            cout << "     |\n";
-            break;
+        FrameBuffer frame;
 
-        case 5:
-            cout << " +---+\n";
-            cout << " |   |\n";
-            cout << " O   |\n";
-            cout << "     |\n";
-            cout << "     |\n";
-            cout << "     |\n";
-            break;
+        cout << "================================\n";
+        cout << "   ";
+        for (int i = 0; i < 7; i++)
+            cout << (i < step ? title[i] : '_') << " ";
+        cout << "\n";
+        cout << "================================\n\n";
 
-        case 4:
-            cout << " +---+\n";
-            cout << " |   |\n";
-            cout << " O   |\n";
-            cout << " |   |\n";
-            cout << "     |\n";
-            cout << "     |\n";
-            break;
+        // the figure is drawn piece by piece, stopping one piece short
+        int partsDrawn = step * 5 / 7;
+        displayHangman(6 - partsDrawn);
 
-        case 3:
-            cout << " +---+\n";
-            cout << " |   |\n";
-            cout << " O   |\n";
-            cout << "/|   |\n";
-            cout << "     |\n";
-            cout << "     |\n";
-            break;
-
-        case 2:
-            cout << " +---+\n";
-            cout << " |   |\n";
-            cout << " O   |\n";
-            cout << "/|\\  |\n";
-            cout << "     |\n";
-            cout << "     |\n";
-            break;
-
-        case 1:
-            cout << " +---+\n";
-            cout << " |   |\n";
-            cout << " O   |\n";
-            cout << "/|\\  |\n";
-            cout << "/    |\n";
-            cout << "     |\n";
-            break;
-
-        case 0:
-            cout << " +---+\n";
-            cout << " |   |\n";
-            cout << " O   |\n";
-            cout << "/|\\  |\n";
-            cout << "/ \\  |\n";
-            cout << "     |\n";
-            break;
-    }
-}
-
-// Select difficulty level
-int selectDifficulty()
-{
-    int choice;
-
-    cout << "\nSelect Difficulty:\n";
-    cout << "1. Easy   (8 attempts)\n";
-    cout << "2. Medium (6 attempts)\n";
-    cout << "3. Hard   (4 attempts)\n";
-
-    while (true)
-    {
-        cout << "Enter your choice: ";
-
-        if (!(cin >> choice))
+        cout << "\n";
+        if (step == 7)
         {
-            cin.clear();
-            cin.ignore(10000, '\n');
-            cout << "Invalid input. Try again.\n";
-            continue;
-        }
-
-        if (choice >= 1 && choice <= 3)
-            break;
-
-        cout << "Choose between 1 and 3.\n";
-    }
-
-    switch (choice)
-    {
-        case 1: return 8;
-        case 2: return 6;
-        case 3: return 4;
-    }
-
-    return 6;
-}
-
-// Display incorrect guesses
-void displayIncorrectGuesses(const vector<char>& guesses)
-{
-    cout << "Incorrect Guesses: ";
-
-    if (guesses.empty())
-    {
-        cout << "None";
-    }
-    else
-    {
-        for (size_t i = 0; i < guesses.size(); i++)
-        {
-            cout << guesses[i] << " ";
-        }
-    }
-
-    cout << endl;
-}
-
-// Display the current word
-void displayWord(const string& word)
-{
-    cout << "Word: ";
-
-    for (size_t i = 0; i < word.length(); i++)
-    {
-        cout << word[i] << " ";
-    }
-
-    cout << endl;
-}
-
-// Run one round of Hangman
-bool playGame(const vector<string>& words)
-{
-    string secretWord = words[rand() % words.size()];
-
-    string guessedWord(secretWord.length(), '_');
-
-    vector<char> guessedLetters;
-    vector<char> incorrectGuesses;
-
-    int attempts = selectDifficulty();
-
-    // Save the original number of attempts
-    int maxAttempts = attempts;
-
-    while (attempts > 0 && guessedWord != secretWord)
-    {
-        cout << "\n================================\n";
-
-        displayHangman(attempts);
-
-        displayWord(guessedWord);
-
-        displayIncorrectGuesses(incorrectGuesses);
-
-        cout << "Guesses Left: " << attempts << "/"
-             << maxAttempts << endl;
-
-        string input;
-
-        cout << "Guess a letter: ";
-        cin >> input;
-
-        // Validate input length
-        if (input.length() != 1)
-        {
-            cout << "Please enter exactly one letter.\n";
-            continue;
-        }
-
-        char guess = static_cast<char>(
-            tolower(static_cast<unsigned char>(input[0])));
-
-        // Validate alphabetical character
-        if (!isalpha(static_cast<unsigned char>(guess)))
-        {
-            cout << "Invalid input. Enter an alphabetic letter.\n";
-            continue;
-        }
-
-        // Check whether the letter was already guessed
-        bool alreadyGuessed = false;
-
-        for (size_t i = 0; i < guessedLetters.size(); i++)
-        {
-            if (guessedLetters[i] == guess)
-            {
-                alreadyGuessed = true;
-                break;
-            }
-        }
-
-        if (alreadyGuessed)
-        {
-            cout << "You already guessed that letter!\n";
-            continue;
-        }
-
-        guessedLetters.push_back(guess);
-
-        // Check whether the guessed letter exists
-        bool correctGuess = false;
-
-        for (size_t i = 0; i < secretWord.length(); i++)
-        {
-            if (secretWord[i] == guess)
-            {
-                guessedWord[i] = guess;
-                correctGuess = true;
-            }
-        }
-
-        if (correctGuess)
-        {
-            cout << "Correct guess!\n";
+            cout << "Guess the hidden word, letter by letter,\n";
+            cout << "before the drawing is complete!\n";
         }
         else
         {
-            incorrectGuesses.push_back(guess);
-
-            attempts--;
-
-            cout << "Incorrect guess!\n";
+            cout << "\n\n";
         }
+
+        frame.show();
+
+        if (step < 7)
+            pauseMs(280);
     }
 
-    cout << "\n================================\n";
+    cout << "\nPress Enter to start...";
+    readLine();
+}
 
-    displayHangman(attempts);
+void showHowToPlay()
+{
+    FrameBuffer frame;
+    printHeader("How to Play");
+    cout << "\n";
+    cout << "1. A secret word is hidden behind underscores.\n";
+    cout << "2. Guess one letter at a time.\n";
+    cout << "3. A right letter is revealed everywhere it\n";
+    cout << "   appears. A wrong letter costs one attempt\n";
+    cout << "   and adds a piece to the drawing.\n";
+    cout << "4. Reveal the whole word before you run out\n";
+    cout << "   of attempts to win.\n\n";
+    cout << "Solo: the computer picks the word.\n\n";
+    cout << "2-Player Pass-and-Play: one player types a\n";
+    cout << "secret word (hidden as ****) and the other\n";
+    cout << "player tries to solve it. Roles swap every\n";
+    cout << "round. Solving earns the guesser a point;\n";
+    cout << "failing earns the word-setter a point.\n\n";
+    frame.show();
 
-    if (guessedWord == secretWord)
-    {
-        cout << "\nCongratulations!\n";
-        cout << "You guessed the word \""
-             << secretWord << "\" correctly!\n";
-
-        return true;
-    }
-    else
-    {
-        cout << "\nGAME OVER!\n";
-        cout << "The correct word was: "
-             << secretWord << endl;
-
-        return false;
-    }
+    cout << "Press Enter to go back...";
+    readLine();
 }
 
 // Main function
@@ -288,48 +96,47 @@ int main()
     vector<string> words(wordArray,
         wordArray + sizeof(wordArray) / sizeof(wordArray[0]));
 
-    int wins = 0;
-    int losses = 0;
+    Scores scores = {0, 0, 0, 0};
 
-    char playAgain;
+    showIntro();
 
-    cout << "================================\n";
-    cout << "       WELCOME TO HANGMAN       \n";
-    cout << "================================\n";
+    vector<string> menuOptions;
+    menuOptions.push_back("Play vs Computer");
+    menuOptions.push_back("2-Player Pass-and-Play");
+    menuOptions.push_back("How to Play");
+    menuOptions.push_back("Quit");
 
-    do
+    bool running = true;
+
+    while (running)
     {
-        bool won = playGame(words);
-
-        if (won)
-            wins++;
-        else
-            losses++;
-
-        cout << "\n========== SCOREBOARD ==========\n";
-        cout << "Wins:   " << wins << endl;
-        cout << "Losses: " << losses << endl;
-
-        cout << "\nWould you like to play again? (y/n): ";
-        cin >> playAgain;
-
-        playAgain = static_cast<char>(
-            tolower(static_cast<unsigned char>(playAgain)));
-
-        while (playAgain != 'y' && playAgain != 'n')
+        switch (askMenu("Main Menu", "What would you like to do?", menuOptions))
         {
-            cout << "Please enter y or n: ";
-            cin >> playAgain;
-
-            playAgain = static_cast<char>(
-                tolower(static_cast<unsigned char>(playAgain)));
+            case 1:
+                playSolo(words, scores);
+                break;
+            case 2:
+                playTwoPlayer(scores);
+                break;
+            case 3:
+                showHowToPlay();
+                break;
+            case 4:
+                running = false;
+                break;
         }
+    }
 
-    } while (playAgain == 'y');
-
-    cout << "\nThanks for playing Hangman!\n";
-    cout << "Final Score: " << wins << " wins, "
-         << losses << " losses.\n";
+    {
+        FrameBuffer frame;
+        printHeader("Thanks for playing!");
+        cout << "\nFinal Score\n";
+        cout << "  Solo:     " << scores.wins << " wins, "
+             << scores.losses << " losses\n";
+        cout << "  2-Player: Player 1 = " << scores.player1
+             << ", Player 2 = " << scores.player2 << "\n\n";
+        frame.show();
+    }
 
     return 0;
 }
